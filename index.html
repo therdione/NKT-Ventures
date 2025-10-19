@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuyo Trace — QR Fisher Dashboard (Mock)</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800">
+  <div class="max-w-6xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold">Tuyo Trace — Fisher Dashboard (Mock)</h1>
+      <p class="text-sm text-gray-600">Scan or paste a QR link to view fisherman and catch data.</p>
+    </header>
+
+    <section class="bg-white p-4 rounded-lg shadow mb-6">
+      <form id="qrForm" class="space-y-3">
+        <label class="block text-sm font-medium">QR Link (paste here)</label>
+        <input id="qrInput" type="text" placeholder="https://qr.example/g/F001" class="w-full px-3 py-2 border rounded-md">
+        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded">Lookup</button>
+        <button type="button" id="demoBtn" class="px-4 py-2 bg-gray-200 rounded">Demo QR</button>
+        <p id="message" class="text-sm text-gray-700 mt-2">Paste a QR link to begin.</p>
+      </form>
+
+      <div id="fisherDetails" class="hidden mt-4 border-t pt-4">
+        <h3 class="font-semibold mb-2">Fisherman Details</h3>
+        <ul id="fisherInfo" class="text-sm space-y-1"></ul>
+      </div>
+    </section>
+
+    <section class="grid md:grid-cols-2 gap-6">
+      <div class="bg-white p-4 rounded-lg shadow">
+        <h3 class="font-semibold mb-2">Total Fish by Species (Mock)</h3>
+        <canvas id="speciesChart" height="200"></canvas>
+      </div>
+      <div class="bg-white p-4 rounded-lg shadow">
+        <h3 class="font-semibold mb-2">Catch Over Time (Mock)</h3>
+        <canvas id="catchChart" height="200"></canvas>
+      </div>
+    </section>
+
+    <section class="mt-6 bg-white p-4 rounded-lg shadow">
+      <h3 class="font-semibold mb-2">Fishermen Directory (Mock)</h3>
+      <table class="w-full text-sm table-auto">
+        <thead class="border-b">
+          <tr>
+            <th class="text-left py-1">ID</th>
+            <th class="text-left py-1">Name</th>
+            <th class="text-left py-1">Village</th>
+            <th class="text-left py-1">Cooperative</th>
+            <th class="text-left py-1">Catch (kg)</th>
+          </tr>
+        </thead>
+        <tbody id="fisherTable"></tbody>
+      </table>
+    </section>
+
+    <footer class="text-sm text-gray-500 mt-6 text-center">
+      Mock dashboard for DOST-NIR Tuyo Trace project — no real data stored.
+    </footer>
+  </div>
+
+  <script>
+    const FISHERMEN = [
+      { id: 'F001', name: 'Juan Dela Cruz', village: 'Brgy. Poblacion', coop: 'Solido Coop', lastCatchKg: 120, species: { 'Tuyo': 40, 'Galunggong': 50, 'Bangus': 30 }, phone: '+63 917 555 0101' },
+      { id: 'F002', name: 'Maria Santos', village: 'Brgy. Baybayon', coop: 'Amihan Coop', lastCatchKg: 85, species: { 'Tuyo': 20, 'Galunggong': 45, 'Bangus': 20 }, phone: '+63 917 555 0102' },
+      { id: 'F003', name: 'Ramon Lopez', village: 'Brgy. Calayo', coop: 'Kanlaon Coop', lastCatchKg: 60, species: { 'Tuyo': 10, 'Galunggong': 30, 'Bangus': 20 }, phone: '+63 917 555 0103' }
+    ];
+
+    const CATCH_HISTORY = [
+      { date: '2025-10-01', totalKg: 80 },
+      { date: '2025-10-05', totalKg: 95 },
+      { date: '2025-10-09', totalKg: 120 },
+      { date: '2025-10-13', totalKg: 110 }
+    ];
+
+    const fisherTable = document.getElementById('fisherTable');
+    FISHERMEN.forEach(f => {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td class='py-1'>${f.id}</td><td>${f.name}</td><td>${f.village}</td><td>${f.coop}</td><td>${f.lastCatchKg}</td>`;
+      fisherTable.appendChild(row);
+    });
+
+    const qrForm = document.getElementById('qrForm');
+    const qrInput = document.getElementById('qrInput');
+    const demoBtn = document.getElementById('demoBtn');
+    const message = document.getElementById('message');
+    const fisherDetails = document.getElementById('fisherDetails');
+    const fisherInfo = document.getElementById('fisherInfo');
+
+    function lookupQr(value) {
+      try {
+        const id = value.split('/').pop();
+        const found = FISHERMEN.find(f => f.id.toLowerCase() === id.toLowerCase());
+        if (found) {
+          message.textContent = `Found fisherman ${found.name} (${found.id}).`;
+          fisherInfo.innerHTML = `
+            <li><b>ID:</b> ${found.id}</li>
+            <li><b>Name:</b> ${found.name}</li>
+            <li><b>Village:</b> ${found.village}</li>
+            <li><b>Cooperative:</b> ${found.coop}</li>
+            <li><b>Last Catch:</b> ${found.lastCatchKg} kg</li>
+            <li><b>Phone:</b> ${found.phone}</li>
+          `;
+          fisherDetails.classList.remove('hidden');
+        } else {
+          message.textContent = 'No fisherman found for that QR link.';
+          fisherDetails.classList.add('hidden');
+        }
+      } catch {
+        message.textContent = 'Invalid link. Please paste a proper QR link like https://qr.example/g/F001.';
+        fisherDetails.classList.add('hidden');
+      }
+    }
+
+    qrForm.addEventListener('submit', e => {
+      e.preventDefault();
+      lookupQr(qrInput.value.trim());
+    });
+    demoBtn.addEventListener('click', () => {
+      qrInput.value = 'https://qr.example/g/F001';
+      lookupQr(qrInput.value);
+    });
+
+    const speciesTotals = {};
+    FISHERMEN.forEach(f => {
+      Object.entries(f.species).forEach(([name, kg]) => speciesTotals[name] = (speciesTotals[name] || 0) + kg);
+    });
+
+    new Chart(document.getElementById('speciesChart'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(speciesTotals),
+        datasets: [{ label: 'Total kg', data: Object.values(speciesTotals), backgroundColor: 'rgba(54, 162, 235, 0.6)' }]
+      }
+    });
+
+    new Chart(document.getElementById('catchChart'), {
+      type: 'line',
+      data: {
+        labels: CATCH_HISTORY.map(d => d.date),
+        datasets: [{ label: 'Total Catch (kg)', data: CATCH_HISTORY.map(d => d.totalKg), borderColor: 'rgba(75, 192, 192, 1)', fill: false }]
+      }
+    });
+  </script>
+</body>
+</html>
